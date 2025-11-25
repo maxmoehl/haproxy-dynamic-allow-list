@@ -1,0 +1,67 @@
+services:
+  haproxy:
+    build: .
+    container_name: haproxy-allowlist
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      - ./unified-allowlist.map:/etc/haproxy/unified-allowlist.map:ro
+    networks:
+      testnet:
+        ipv4_address: 172.30.0.2
+    command: haproxy -f /usr/local/etc/haproxy/haproxy.cfg
+
+  # Allowed client for api.example.com (172.16.0.0/24)
+  client_api_allowed:
+    image: alpine:latest
+    container_name: client-api-allowed
+    networks:
+      testnet:
+        ipv4_address: 172.16.0.50
+    command: sh -c "apk add --no-cache curl && sleep infinity"
+
+  # Allowed client for web.example.com (172.19.0.0/24)
+  client_web_allowed:
+    image: alpine:latest
+    container_name: client-web-allowed
+    networks:
+      testnet:
+        ipv4_address: 172.19.0.50
+    command: sh -c "apk add --no-cache curl && sleep infinity"
+
+  # Allowed client for admin.example.com (172.21.0.50/32)
+  client_admin_allowed:
+    image: alpine:latest
+    container_name: client-admin-allowed
+    networks:
+      testnet:
+        ipv4_address: 172.21.0.50
+    command: sh -c "apk add --no-cache curl && sleep infinity"
+
+  # Allowed client for api.example.com (172.17.0.0/24)
+  client_api_allowed2:
+    image: alpine:latest
+    container_name: client-api-allowed2
+    networks:
+      testnet:
+        ipv4_address: 172.17.0.100
+    command: sh -c "apk add --no-cache curl && sleep infinity"
+
+  # Denied client (not in any allowlist)
+  client_denied:
+    image: alpine:latest
+    container_name: client-denied
+    networks:
+      testnet:
+        ipv4_address: 172.25.99.99
+    command: sh -c "apk add --no-cache curl && sleep infinity"
+
+networks:
+  testnet:
+    driver: bridge
+    enable_ipv6: false
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.16.0.0/12
